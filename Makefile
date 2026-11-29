@@ -59,7 +59,7 @@ ALREADY_CACHED := Prims,FStar,Pulse.Nolib,Pulse.Lib,Pulse.Class,PulseCore
 # roundtrip tests (the 10 Stack-based tests, ported to Pulse — see AGENTS.md),
 # plus the byte-level golden tests (T4.0: literal bytes, so a migration that
 # changes any encoding fails here even though the roundtrip relations hold).
-TST_MODS := Data.Codec.Test.Roundtrip Data.Codec.Test.Bytes Data.Codec.Test.Normal Data.Codec.Test.Integration Data.Codec.Test.Pulse
+TST_MODS := Data.Codec.Test.Roundtrip Data.Codec.Test.Bytes Data.Codec.Test.Normal Data.Codec.Test.Integration Data.Codec.Test.Pulse Data.Codec.Test.CodecV2
 
 check: $(addprefix $(OUT)/checked/,$(addsuffix .fst.checked,$(SRC_MODS))) \
        $(addprefix $(OUT)/checked/,$(addsuffix .fst.checked,$(TST_MODS)))
