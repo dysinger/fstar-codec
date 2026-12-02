@@ -9,9 +9,9 @@
     flake-utils.url = "github:numtide/flake-utils";
     treefmt-nix.url = "github:numtide/treefmt-nix";
     fstar = {
-      # Fork of F* with the LSP server ported onto the v2026.11.15 base
+      # Fork of F* with the LSP server ported onto the v2026.11.29 base
       # (stable tag shipping the Custard extractor and Z3 5.3.0).
-      url = "github:dysinger/fstar/v2026.11.15+lsp";
+      url = "github:dysinger/fstar/v2026.11.29+lsp";
       flake = false;
     };
     # F* >= v2026.11.15 vendors mimalloc into ulib/c/mimalloc for the Cherry C

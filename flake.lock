@@ -21,16 +21,16 @@
     "fstar": {
       "flake": false,
       "locked": {
-        "lastModified": 1794798045,
-        "narHash": "sha256-3OX92WNu8CI6Uj5FCavpIw9MBL9LK8nSQov47uRleD0=",
+        "lastModified": 1796191341,
+        "narHash": "sha256-Ifg2sZe4u+YmihzKgsOLP6+quQIe/da8WOyH/rsiels=",
         "owner": "dysinger",
         "repo": "fstar",
-        "rev": "e9866b9f10780a600b18ad415d64fb61d4d3bd9a",
+        "rev": "8e5f0ed59e9ef11ed687dc6af7c7f351d5fc40df",
         "type": "github"
       },
       "original": {
         "owner": "dysinger",
-        "ref": "v2026.11.15+lsp",
+        "ref": "v2026.11.29+lsp",
         "repo": "fstar",
         "type": "github"
       }
