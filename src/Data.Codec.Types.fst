@@ -4985,13 +4985,20 @@ let take_v (n: nat) : codec_v2 (list byte) = count_v n token_v
 
 (** [then_drop_v] — run [c1] then [c2], dropping [c1]'s [unit] value.
 
-    **A lens, not a `map_v`-with-`iso` step** (F98, measured).  The
-    `iso (unit & a) a` route is available, but its laws would then have to be
-    pushed through [product_v]'s `law_fwd` on a pair whose first component is
-    [()], which is longer and no more general.  Projecting the components
-    directly is both shorter and closes in one step, so that is the shape
-    shipped here — the same relationship the legacy [then_drop] had to
-    [product], one level down.
+    **A lens over [product_v]'s components.  It adds no new lemmas and no
+    [iso] scaffolding: it reuses [product_v]'s laws.**  Measured, not argued
+    (G2): both routes were built and verified, and the `map_v (iso (unit & a) a)`
+    route **also works** but costs **+28 lines** (69 vs 41) — an [iso] record,
+    `iso_unit_l_fg`, `iso_unit_l_gf` and `lemma_map_v_witness`.  The lens costs
+    **+0** and touches no lemma the `map_v` route does not.
+
+    Do **not** read the lens's [law_bwd] as "[Seq.append_assoc] alone": it is a
+    [match] ladder that calls `c1.law_bwd` / `c2.law_bwd` and inverts two
+    decoder results, and `Seq.append_assoc` is only its last line.  The reuse
+    claim is about [product_v]'s laws, not about one lemma.
+
+    The same relationship the legacy [then_drop] had to [product], one level
+    down.
 
     [wfcv]/[rest_cond_v] are the components': the sequencing consumes nothing
     itself, so [rest_cond] stays [True].
@@ -5032,8 +5039,10 @@ let then_drop_v (#a: eqtype) (c1: codec_v2 unit) (c2: codec_v2 a) : codec_v2 a =
 (** [drop_then_v] — run [c1] then [c2], dropping [c2]'s [unit] value.
 
     The mirror image of [then_drop_v]: a lens over [product_v]'s *second*
-    component rather than its first (F98).  Same measured reasoning, same
-    shape.
+    component rather than its first.  **Same reuse, same measurement** (G2):
+    no new lemmas and no [iso] scaffolding — it reuses [product_v]'s laws; the
+    `map_v` route also works and costs +28 lines.  Its [law_bwd] is likewise a
+    [match] ladder, not `Seq.append_assoc` alone.
 
     @param c1 The first codec; its value is the result.
     @param c2 The second codec; its value (a [unit]) is discarded.

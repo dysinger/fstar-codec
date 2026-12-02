@@ -435,26 +435,89 @@ The 9 Pulse `fn` lemmas are covered by `Data.Codec.Test.Pulse` rather than the
 anchor module, since a Pulse `fn` cannot be anchored from a pure module.
 
 **Known gap, stated rather than hidden:** the `codec_v2` tier (F94–F101) is
-**not** anchored — `lemma_product_v_witness`, `lemma_map_v_witness`,
-`lemma_count_dec_v_len`, `count_dec_v_unroll` and T4.2b's `lemma_opt_either_fg`,
-`lemma_either_opt_gf`, `lemma_choice_auto_01_v` are `0` references in the anchor
-module. They are reachable only through the record fields a `codec_v2` instance
-exposes, so anchoring them means writing `codec_v2` instances into the anchor
-module, which the tier's migration (`[S7]`, T5.x) has not reached yet. Do not
-read "every one anchored" as covering them until this sentence is deleted.
+**essentially not anchored** — **12 of its 13 lemmas have `0` references** in
+`Data.Codec.Test.Integration`.  Re-measured 2026-12 for `codec-paper-fidelity`
+task 0.4 (the number below is `grep -c` over the anchor module, one lemma at a
+time; the box that opened this task named seven, the real count is twelve —
+`lemma_cons_assoc_v`, `lemma_slice_recompose_v`, `lemma_head_of_cons_append_v`,
+`lemma_tail_of_cons_append_v` and `lemma_recompose_v` were not on that list):
 
-**[S7] (`codec_v2`, shipped) The laws carry no side condition — `rest_cond_v` left `law_fwd`.**
-Superseded by the F94 spike (`codec-strict-isomorphism`): `law_fwd` is now
-`requires enc x = Some e` only, matching PAPER §3.1's unconditional `Iso` law.
-The earlier Amendment-6 direction-split (`rest_cond_v` value-indexed in
-`law_fwd`, `law_bwd` unguarded) was the mechanism that let a *composite* spend a
-value-indexed guard; F94 showed the guard is not needed once `map_` takes a
-paper `Iso` (whose retract is the `Iso`'s own law) and `enc` carries the value
-guard where a leaf needs one (`satisfy`, `pure`). `wfcv` and `rest_cond_v` stay
-**fields** for the C tier (`[D9]`) but are no longer law hypotheses. Measured 0
-admit for `product`, `map_iso`, `bytes` and the leaves under this law
-(`research.md` F94), and `make check` is green with the five shipped instances
-migrated.
+| lemma | anchored refs |
+|---|---|
+| `lemma_product_v_witness`, `lemma_map_v_witness` | 0 / 0 |
+| `lemma_count_dec_v_len`, `count_dec_v_unroll` | 0 / 0 |
+| `lemma_opt_either_fg`, `lemma_either_opt_gf` | 0 / 0 |
+| `lemma_choice_auto_01_v` | 0 |
+| `lemma_cons_assoc_v`, `lemma_slice_recompose_v`, `lemma_recompose_v` | 0 / 0 / 0 |
+| `lemma_head_of_cons_append_v`, `lemma_tail_of_cons_append_v` | 0 / 0 |
+| **`lemma_split_head`** | **anchored** (`_cv1 = lemma_split_head`) |
+
+The two non-lemma anchors that *are* in the module are the type `remainder`
+(`_cv0`) and `lemma_split_head` (`_cv1`); the `dune`, `decoder`, `of_codec`
+helpers for these are the only `codec_v2` surface the anchor module names.
+The remaining twelve are reachable only through the record fields a `codec_v2`
+instance exposes, so anchoring them means writing `codec_v2` instances into the
+anchor module, which the tier's migration (`[S7]`, T5.x) has not reached yet.
+Do not read "every one anchored" as covering them until this table is empty.
+
+**Whether to close this is a decision, not a task** — see
+`codec-paper-fidelity` task 3.4.  This entry only records the measurement; it
+does not commit to fixing it, because anchoring the `codec_v2` tier changes what
+this entry promises (the anchor module's character is "the *legacy* `codec`
+tier's lemmas").
+
+**[S7] (`codec_v2`, shipped) The laws carry no hypothesis *in `v`/`e`*; one instance has a condition on its *arguments*.**
+
+The two laws, quoted from `src/Data.Codec.Types.fst:4379-4388`:
+
+```
+law_fwd : (x: a) -> (e: byte_seq) -> (r: byte_seq) -> Lemma
+    (requires enc x = Some e)
+    (ensures dec (Seq.append e r) = Some (x, r));
+law_bwd : (s: byte_seq) -> (v: a) -> (r: remainder s) -> Lemma
+    (requires dec s = Some (v, r))
+    (ensures (exists (e: byte_seq). enc v = Some e /\ s == Seq.append e r));
+```
+
+**(a) No hypothesis in `v`/`e`.**  Each `requires` is the instance's own
+`enc`/`dec` equation and nothing else.  `law_fwd`'s `requires enc x = Some e` is
+PAPER §3.1's own hypothesis (`f a = Just b`, `PAPER.md:225-229`), not an added
+strengthening; `law_bwd`'s `exists` is the other direction of the same
+biconditional.  Superseded by the F94 spike (`codec-strict-isomorphism`): the
+earlier Amendment-6 direction-split (`rest_cond_v` value-indexed in `law_fwd`,
+`law_bwd` unguarded) let a *composite* spend a value-indexed guard; F94 showed
+the guard is unnecessary once `map_` takes a paper `Iso` (whose retract is the
+`Iso`'s own law) and `enc` carries the value guard where a leaf needs one
+(`satisfy`, `pure`).  `wfcv` and `rest_cond_v` remain **fields** for the C tier
+(`[D9]`) and are no longer law hypotheses.  Measured 0 admit for `product`,
+`map_iso`, `bytes` and the leaves under this law (`research.md` F94).
+
+**(b) `choice_v` takes `squash (disjoint_all_v c1 c2)`, so every caller owes a
+proof.**  `Types.fst:5297`:
+`let choice_v (#a: eqtype) (c1 c2: codec_v2 a) (pf: squash (disjoint_all_v c1 c2))`.
+The condition is on the codec **arguments**, not on the value, and it travels as
+a constructor parameter — so no law carries it, but a caller cannot construct
+the instance without discharging it.  This is the one instance in the tier with
+such a condition, and it is a real per-caller obligation, not a formality.
+
+**(c) That is *stricter than the paper*, and the reason is the paper's.**
+PAPER §4.4 (`PAPER.md:568-571`) defines `|` as `Printer (λ s → mplus (p s) (q s))`
+— left-biased `mplus`.  With `p x = Just "0"` and `q x = Just "1"`:
+`print (p|q) x = Just "0"`, while `parse ((p|q)) "1" = [x]`, so
+`print (parse "1") = "0" ≠ "1"`.  Left bias therefore **breaks**
+`PAPER.md:227-229`'s invariant on overlap.  The paper knows and permits it:
+`PAPER.md:266-273` says it will "not be very strict with the invariant" and
+reads it "modulo equivalence classes".  `disjoint_all_v` **declines that
+licence**, because a codec that promises `dec (enc x) == x` cannot take it.  So
+the paper's `|` is not unsound and not undefined — it is lax by its own
+admission, and this library refuses the laxness.  Grounds and the seven
+measured designs: `research.md` G9 / `REQ-ISO-CHOICE`.
+
+**(d) `choice_v` is deliberately absent from the list of instances that carry
+no caller obligation.**  It is the one instance whose *interface* has a
+condition; stating "eleven instances, no side condition" without naming it is
+what this entry previously did, and it was false.  `grep -n 'choice_v\|disjoint'
+README.md` returned nothing before this paragraph was written.
 
 **[S8] (`codec_v2` target) Readers are _canonical by construction_, not by a side condition.**
 `[D13]` makes `dec` accept exactly `enc`'s image, so the backward law becomes
@@ -464,6 +527,29 @@ the paper's own §6.4 `integer` defect (`[D12]`), which the paper leaves unstate
 Status: decoders verified; `digits_to_int`'s forward law **proved** on the
 canonical decoder; **both laws are now proved on the flat C-shaped reader**
 (`[W8]`, `research.md` F85).
+
+**Canonicality _is_ `law_bwd`, and it costs something.**  The field is not a
+free extra: it is exactly (`Types.fst:4386-4389`)
+
+```
+law_bwd : (s: byte_seq) -> (v: a) -> (r: remainder s) -> Lemma
+    (requires dec s = Some (v, r))
+    (ensures (exists (e: byte_seq). enc v = Some e /\ s == Seq.append e r));
+```
+
+which forces `dec`'s **domain to equal `enc`'s image** — every byte string a
+given `codec_v2` accepts must be the encoding of the value it yields, and no
+other.  Two consequences follow, and they are not bugs to be fixed:
+
+1. **One abstract value cannot have two wire formats in one `codec_v2`.**  A
+   second format would give a second `s` with `dec s = Some (v, r)` whose
+   bytes are not `enc v`, which the `exists` above refuses.  If you want a
+   second format, that is a second codec, not a second branch.
+2. **"Decode binary, encode text" is transcoding, not a codec.**  Reading one
+   format and writing another is the **composition** of the two directions —
+   `text_v.enc ∘ binary_v.dec`, a function — and not something a `codec_v2` can
+   be.  Composition satisfies the requirement; relaxing `law_bwd` to admit two
+   formats does not, and was considered and declined (`research.md` G7).
 
 **[S9] _(shipped)_ The paper's `integer` law _failure is named and fixed_.**
 §6.4's `integer` accepts `"01"` while `show′ 1 = "1"`, so its `Iso` field is a
@@ -489,6 +575,13 @@ the result a strengthening.
 > and `rest_cond` a reader's stopping condition, not law hypotheses.  Where a
 > leaf needs a value guard (`satisfy`, `pure`) it is folded into `enc`'s image,
 > not into the law's hypotheses.
+>
+> **Cross-reference (2026-12, `codec-paper-fidelity` 0.2):** "unconditional"
+> here is the statement that no law hypothesis mentions the value.  It does
+> **not** say that every instance is caller-obligation-free: `choice_v` carries
+> `squash (disjoint_all_v c1 c2)`.  That condition is a parameter, not a
+> hypothesis, so it does not contradict the sentence above — but a reader must
+> not infer "nothing to prove" from it.  See `[S7]` (b) and `REQ-ISO-CHOICE`.
 
 "Invertible" becomes a property of the description _on a domain the caller
 supplies_. Of the three hypotheses only `wfcv_prop` is _purely_ a cost — it exists
@@ -560,6 +653,14 @@ spike suite does and `src/` has not.
 > with no hypothesis beyond `enc`'s image — measured 0 admit
 > (`spike-f94-paper-iso.fst`), deletion-tested (`...-neg.fst`).  This is the
 > `[W5]` "no retract obligation" target *met by construction*.
+>
+> **One sentence of clarification (2026-12, `codec-paper-fidelity` 0.2):** "by
+> construction" is true of `map_v` and is **not** true of every instance.
+> `choice_v` is a **remaining instance of the same class** — a value-independent
+> condition on the *codec arguments* rather than a law hypothesis — and it is
+> supplied as `squash (disjoint_all_v c1 c2)`.  See `[S7]` (b) and
+> `REQ-ISO-CHOICE`.  The class did not vanish; it moved from the law to the
+> constructor, and one instance still occupies it.
 
 **[W6] The C execution path covers _8 leaves_, not the library — an open gap,
 not a boundary.**
@@ -869,7 +970,7 @@ settled losses; the project's goal is that every one of them closes.
 | `[W2]` | structural rather than solver-borne invertibility | needs an inductive `Codec` or `[O1]`; both argued against on extraction grounds |
 | `[W3]` | `enc` partiality enforced by the type | `codec_v2`'s `a -> option byte_seq` |
 | `[W4]` | backtracking and a caller-free `many` | inherent to `[D2]`; avoided cost is the paper's §4.4 |
-| `[W5]` | a `map_` needing no retract obligation | `codec_v2` target |
+| `[W5]` | a `map_` needing no retract obligation | `codec_v2` target — **`map_v` closed by construction (F94); `choice_v` is the remaining instance of the class, see `[S7]`** |
 | `[W6]` | **a C path for every combinator**, not 8 leaves | scheduled — the C tier grows; this is a stated goal |
 | `[W7]` | complete anchor coverage | closed for the current lemma set; guarded by `[S6]` |
 | `[W8]` | the numeral readers' `law_bwd` | **closed for both leaves** — `digits_to_int` proved unconditionally (T1.7f); `varint`'s both laws proved on the shipped flat reader plus the encoder bridge (F84/F85) |
@@ -882,6 +983,23 @@ C speed (`[W6]`, `[W10]`).  Paper faithfulness (`[W9]`) now has its layer built 
 "modulo equivalence classes" reading holds with an unconditional law on the
 quotient, and the strict law is untouched. They are listed as
 gaps because they *are* gaps today; they are not caveats to be lived with.
+
+**The paper's `|` is a departure, not a gap — recorded once, here.**
+The tables above list *gaps*: things this library does not yet do.  `|` is not
+one of them.  `PAPER.md:568-571` defines `|` as left-biased `mplus`, which
+breaks `PAPER.md:227-229`'s `Iso` invariant when both arms encode the same value
+(`p x = Just "0"`, `q x = Just "1"`), and `PAPER.md:266-273` **licenses** that
+laxness — the paper says it will "not be very strict with the invariant" and
+reads it "modulo equivalence classes".  This library **declines the licence**,
+because a codec that promises `dec (enc x) == x` cannot take it: `choice_v`
+requires `squash (disjoint_all_v c1 c2)`, so every caller owes a proof that no
+value is encoded by both arms.  Full statement and grounds: `[S7]` (b)/(c) and
+`REQ-ISO-CHOICE`.
+
+This is deliberately **not** filed under `[S9]`.  `[S9]` records paper *defects
+the paper does not name* (`ignore`); `|` is named and licensed by the paper, so
+calling it a defect would misdescribe the source.  The divergence is real, it
+is ours, and it is recorded as such.
 
 **Departed from the paper, and why.** A single-answer decoder (`[D2]`), tag-first
 `alt` (`[D3]`), a record rather than a typeclass-based description (`[D5]`), a
