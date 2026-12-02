@@ -15,8 +15,8 @@
       flake = false;
     };
     # F* >= v2026.11.15 vendors mimalloc into ulib/c/mimalloc for the Cherry C
-    # backend, so .nix/fstar.nix requires this source argument.  Same tag the
-    # fstar flake itself pins.
+    # backend, so .nix/fstar.nix requires this source argument.  The tag below
+    # is our pin; `mimalloc-src` must match the version that tag expects.
     mimalloc-src = {
       url = "github:microsoft/mimalloc/v3.6.1";
       flake = false;
@@ -60,7 +60,7 @@
               let
                 ocamlPackages = prev.ocaml-ng.ocamlPackages_5_3;
                 z3 = prev.callPackage (inputs.fstar + "/.nix/z3.nix") { };
-                version = "2026.11.15+lsp";
+                version = "2026.11.29+lsp";
 
                 fstar =
                   (ocamlPackages.callPackage (inputs.fstar + "/.nix/fstar.nix") {
