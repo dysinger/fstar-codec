@@ -4986,11 +4986,32 @@ let take_v (n: nat) : codec_v2 (list byte) = count_v n token_v
 (** [then_drop_v] — run [c1] then [c2], dropping [c1]'s [unit] value.
 
     **A lens over [product_v]'s components.  It adds no new lemmas and no
-    [iso] scaffolding: it reuses [product_v]'s laws.**  Measured, not argued
-    (G2): both routes were built and verified, and the `map_v (iso (unit & a) a)`
-    route **also works** but costs **+28 lines** (69 vs 41) — an [iso] record,
-    `iso_unit_l_fg`, `iso_unit_l_gf` and `lemma_map_v_witness`.  The lens costs
-    **+0** and touches no lemma the `map_v` route does not.
+    [iso] scaffolding: it reuses [product_v]'s laws.**
+
+    Measured, not argued (`codec-paper-fidelity` task 2.1, artifact
+    `probe-facet-routes/`, finding G11): both routes were built and verified,
+    and the `map_v (iso (unit & a) a)` route **also works**.  The measurement
+    **corrected an earlier statement here**: that draft said the `map_v` route
+    "costs **+28 lines** (69 vs 41)" and that the lens "costs **+0**".  Both
+    halves were wrong.  On comment-free source lines the two routes are
+    **61 (this lens) vs 39 (`map_v`) — the `map_v` route is 22 lines
+    SMALLER**, and three other like-for-like comparisons (-10, -2, -22)
+    reproduce the same sign; none reproduces +28.
+
+    **Why, structurally** — so the number is not mistaken for a coincidence.
+    The lens route writes **every field of the record by hand** ([enc],
+    [dec], [wfcv], [rest_cond], [rest_cond_v], [law_fwd], [law_bwd]), and both
+    laws are [match] ladders that call the components' laws and finish with
+    [Seq.append_assoc].  The `map_v` route states
+    `map_v iso_unit_l (product_v c1 c2)` in **one line**, and [product_v]'s
+    laws are already proved.  Its [iso] scaffolding is paid once, and it
+    replaces two hand-written law ladders per combinator.
+
+    **What the lens does buy, and it is not measured in lines:** it adds no
+    new *type*.  The `map_v` route adds an [iso] instance ([iso_unit_l] plus
+    its two inverse lemmas).  That is a property of the declaration set, and
+    it is the only advantage left to the shipped route.  This function is kept
+    for it, not for its line count.
 
     Do **not** read the lens's [law_bwd] as "[Seq.append_assoc] alone": it is a
     [match] ladder that calls `c1.law_bwd` / `c2.law_bwd` and inverts two
@@ -5039,10 +5060,14 @@ let then_drop_v (#a: eqtype) (c1: codec_v2 unit) (c2: codec_v2 a) : codec_v2 a =
 (** [drop_then_v] — run [c1] then [c2], dropping [c2]'s [unit] value.
 
     The mirror image of [then_drop_v]: a lens over [product_v]'s *second*
-    component rather than its first.  **Same reuse, same measurement** (G2):
-    no new lemmas and no [iso] scaffolding — it reuses [product_v]'s laws; the
-    `map_v` route also works and costs +28 lines.  Its [law_bwd] is likewise a
-    [match] ladder, not `Seq.append_assoc` alone.
+    component rather than its first.  **Same reuse, same measurement** (task
+    2.1, `probe-facet-routes/`, finding G11): no new lemmas and no [iso]
+    scaffolding — it reuses [product_v]'s laws.  The `map_v` route also works
+    and, measured on comment-free source lines, is **22 lines smaller**
+    (39 vs 61 for both combinators); the earlier "costs +28 lines" here was
+    wrong and is retracted.  See [then_drop_v] for why, and for the one
+    advantage the lens keeps (it adds no new type).  Its [law_bwd] is likewise
+    a [match] ladder, not `Seq.append_assoc` alone.
 
     @param c1 The first codec; its value is the result.
     @param c2 The second codec; its value (a [unit]) is discarded.
